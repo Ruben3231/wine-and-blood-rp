@@ -45,7 +45,9 @@
   .app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 18px 80px}
 
   /* ---------- MENU ---------- */
-  #view-menu{text-align:center;min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #view-menu{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .menu-layout{display:flex;gap:44px;align-items:center;justify-content:center;width:100%;max-width:1000px;flex-wrap:wrap}
+  .menu-main{text-align:center;flex:0 0 380px}
   .title-block{animation:fade .6s ease}
   .title{
     font-size:clamp(30px,6vw,60px);
@@ -64,7 +66,7 @@
     background:linear-gradient(90deg,transparent,var(--red-bright),transparent);
     box-shadow:var(--glow);
   }
-  .menu-btns{display:flex;flex-direction:column;gap:16px;width:min(360px,100%)}
+  .menu-btns{display:flex;flex-direction:column;gap:16px;width:min(360px,100%);margin:0 auto}
   .menu-btn{
     position:relative;display:flex;align-items:center;justify-content:space-between;
     padding:16px 22px;border:1px solid var(--line);border-radius:8px;
@@ -76,7 +78,27 @@
     border-color:var(--red-bright);box-shadow:var(--glow);transform:translateX(4px);
   }
   .menu-btn .arrow{color:var(--red-bright);opacity:.8}
-  .foot-note{margin-top:50px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:1px}
+  .foot-note{margin-top:50px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:1px;text-align:center;width:100%}
+
+  /* ---------- NEWS SIDE PLAQUE ---------- */
+  .news-side{
+    width:min(340px,100%);max-height:520px;display:flex;flex-direction:column;
+    align-self:center;transform:translateY(-18%);
+    background:linear-gradient(180deg, rgba(45,7,7,.9), rgba(18,3,3,.95));
+    border:1px solid var(--line);border-top:3px solid var(--red-bright);border-radius:12px;
+    box-shadow:var(--glow);padding:14px;
+  }
+  .news-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .news-title{font-size:16px;font-weight:900;letter-spacing:1px;color:var(--text);text-transform:uppercase}
+  .news-count{font-size:12px;color:var(--muted);background:rgba(255,59,59,.14);padding:2px 9px;border-radius:20px}
+  .news-add{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .news-list{overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+  .news-item{background:var(--panel-solid);border:1px solid var(--line);border-left:3px solid var(--red-bright);border-radius:8px;padding:11px}
+  .news-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .news-item-title{font-weight:800;font-size:14px;color:var(--text);line-height:1.3}
+  .news-item-date{font-size:11px;color:var(--muted);opacity:.75;margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+  .news-item-text{font-size:13px;line-height:1.5;color:var(--text);margin-top:5px;white-space:pre-wrap}
+  .news-empty{color:var(--muted);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:8px}
 
   /* ---------- TOP BAR ---------- */
   .topbar{
@@ -243,6 +265,11 @@
   .hint{font-size:12px;color:var(--muted);opacity:.7;margin-top:4px}
   .row{margin:12px 0}
 
+  @media (max-width:720px){
+    .menu-layout{flex-direction:column;gap:24px}
+    .menu-main{flex:1 1 auto;width:100%}
+    .news-side{width:100%;transform:none}
+  }
   @media (max-width:520px){
     .app{padding:18px 12px 70px}
     .menu-btn{font-size:15px}
@@ -268,6 +295,7 @@
       players: []              // {id, name, img, sections:[{id,title,content}]}
       , chars: {}              // playerId -> [{id, name, img, sections:[...]}]
       , cats: []               // {id, name, items:[{id,name,desc,img}]}
+      , news: []               // {id, title, text, date}
     };
   }
   var state = { history: ['menu'], auth: { admin:false, blocked:false } };
@@ -283,6 +311,7 @@
         parsed.players = parsed.players || [];
         parsed.chars = parsed.chars || {};
         parsed.cats = parsed.cats || [];
+        parsed.news = parsed.news || [];
         parsed.players.forEach(function(p){ if(p.img===undefined) p.img=''; });
         Object.keys(parsed.chars).forEach(function(k){
           (parsed.chars[k]||[]).forEach(function(c){ if(c.img===undefined) c.img=''; });
@@ -394,13 +423,11 @@
     var v = currentView();
     if(v === 'menu') return renderMenu();
     if(v === 'players') return renderPlayers();
-    if(v === 'chars') return renderChars();
     if(v === 'items') return renderItems();
     if(v === 'shop') return renderPlaceholder('Магазин','Предметы магазина появятся здесь позже.');
     if(v === 'settings') return renderSettings();
     if(v === 'player-profile' && state.cursor) return renderPlayerProfile(state.cursor);
     if(v === 'char-profile' && state.cursor) return renderCharProfile(state.cursor);
-    if(v.indexOf('chars-of:') === 0) return renderCharsOf(v.slice(9));
     return renderMenu();
   }
   function topbar(title){
@@ -412,7 +439,6 @@
   function renderMenu(){
     var btns = [
       ['players','Список игроков'],
-      ['chars','Список персонажей'],
       ['items','Предметы'],
       ['shop','Магазин'],
       ['settings','Настройки']
@@ -420,22 +446,80 @@
     var status = isAdmin()
       ? '<div class="hint" style="opacity:.9;color:#9fe0b0;margin-top:-8px">Режим редактирования: активен</div>'
       : '<div class="hint" style="margin-top:-8px">Только просмотр</div>';
+
+    // news list
+    var news = (state.data.news||[]).slice().sort(function(a,b){ return b.ts - a.ts; });
+    var newsHtml = '<div class="news-side">';
+    newsHtml += '<div class="news-head"><span class="news-title">Новости</span><span class="news-count">'+news.length+'</span></div>';
+    if(isAdmin()){
+      newsHtml += '<div class="news-add"><input class="input" id="newsTitle" placeholder="Заголовок…" maxlength="80"><textarea class="input" id="newsText" placeholder="Текст апдейта…" rows="2"></textarea><button class="btn" data-add-news>Опубликовать</button></div>';
+    }
+    if(!news.length){
+      newsHtml += '<div class="news-empty">Пока нет новостей.</div>';
+    } else {
+      newsHtml += '<div class="news-list">';
+      newsHtml += news.map(function(n){
+        var dateTxt = n.date || '';
+        return '<div class="news-item" data-news="'+n.id+'">'+
+          '<div class="news-item-head"><span class="news-item-title">'+esc(n.title)+'</span>'+
+            (isAdmin()?'<button class="icon-btn" data-del-news="'+n.id+'" title="Удалить">✕</button>':'')+
+          '</div>'+
+          (dateTxt?'<div class="news-item-date">'+esc(dateTxt)+'</div>':'')+
+          (n.text?'<div class="news-item-text">'+esc(n.text)+'</div>':'')+
+        '</div>';
+      }).join('');
+      newsHtml += '</div>';
+    }
+    newsHtml += '</div>';
+
     var html =
       '<div id="view-menu">'+
-        '<div class="title-block">'+
-          '<h1 class="title">[ <span>Wine and Blood</span> <span style="font-weight:400">۞</span> <span>RP</span> ]</h1>'+
-          '<div class="subtitle">Текстовая ролевая игра</div>'+
-          '<div class="divider"></div>'+
-        '</div>'+
-        status+
-        '<div class="menu-btns">'+
-          btns.map(function(b){
-            return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
-          }).join('')+
+        '<div class="menu-layout">'+
+          '<div class="menu-main">'+
+            '<div class="title-block">'+
+              '<h1 class="title">[ <span>Wine and Blood</span> <span style="font-weight:400">۞</span> <span>RP</span> ]</h1>'+
+              '<div class="subtitle">Текстовая ролевая игра</div>'+
+              '<div class="divider"></div>'+
+            '</div>'+
+            status+
+            '<div class="menu-btns">'+
+              btns.map(function(b){
+                return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
+              }).join('')+
+            '</div>'+
+          '</div>'+
+          newsHtml+
         '</div>'+
       '<div class="foot-note">Wine and Blood ۞ RP</div>'+
       '</div>';
     render(html);
+    bindMenuNews();
+  }
+
+  function bindMenuNews(){
+    var addBtn = document.querySelector('[data-add-news]');
+    if(addBtn) addBtn.addEventListener('click', function(){
+      var title = (document.getElementById('newsTitle').value||'').trim();
+      var text = (document.getElementById('newsText').value||'').trim();
+      if(!title && !text){ toast('Введите заголовок или текст'); return; }
+      var d = new Date();
+      var dateTxt = d.toLocaleDateString('ru-RU');
+      (state.data.news).push({ id: uid(), title: title||'Без названия', text: text, date: dateTxt, ts: Date.now() });
+      save(); renderMenu(); toast('Новость опубликована');
+    });
+    var titleInp = document.getElementById('newsTitle');
+    if(titleInp) titleInp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); var nt=document.getElementById('newsText'); if(nt) nt.focus(); } });
+    var textInp = document.getElementById('newsText');
+    if(textInp) textInp.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.ctrlKey){ if(addBtn) addBtn.click(); } });
+    document.querySelectorAll('[data-del-news]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-del-news');
+        if(confirm('Удалить новость?')){
+          state.data.news = state.data.news.filter(function(x){ return x.id!==id; });
+          save(); renderMenu(); toast('Новость удалена');
+        }
+      });
+    });
   }
 
   // ---------- SETTINGS ----------
@@ -633,9 +717,11 @@
     html += '</div>';
 
     html += renderSections('p:'+p.id, p.sections);
+    html += renderPlayerCharsBlock(id);
     html += '</div>';
     render(html);
     bindCommon();
+    bindPlayerChars(id);
     if(admin) bindProfile(p.id);
   }
 
@@ -685,45 +771,24 @@
     });
   }
 
-  // ---------- CHARACTERS ----------
-  function renderChars(){
-    var html = topbar('Список персонажей') + '<div class="fade">';
-    html += '<div class="hint" style="margin:0 0 12px">Выберите игрока, чтобы увидеть его персонажей.</div>';
-    var ps = state.data.players;
-    if(!ps.length){
-      html += '<div class="empty">Сначала зарегистрируйте игроков на вкладке «Список игроков».<br>'+(isAdmin()?'<button class="btn" data-nav="players">Перейти к игрокам</button>':'')+'</div>';
-    } else {
-      html += ps.map(function(p){
-        var chars = state.data.chars[p.id]||[];
-        var thumb = p.img
-          ? '<img src="'+p.img+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:10px;border:1px solid var(--line)">'
-          : '<span class="count" style="margin-right:6px">۞</span>';
-        return '<div class="row-btn fade" data-open-chars="'+p.id+'"><span>'+thumb+esc(p.name)+' <span class="count">'+chars.length+'</span></span><span class="arrow">→</span></div>';
-      }).join('');
-    }
-    html += '</div>';
-    render(html);
-    bindCommon();
-    document.querySelectorAll('[data-open-chars]').forEach(function(b){
-      b.addEventListener('click', function(){ navigate('chars-of:'+b.getAttribute('data-open-chars')); });
-    });
-  }
-
-  function renderCharsOf(playerId){
+  // ---------- PLAYER CHARACTERS BLOCK ----------
+  function renderPlayerCharsBlock(playerId){
     var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
-    if(!p){ state.history.pop(); return renderView(); }
-    var chars = state.data.chars[playerId] || [];
+    if(!p) return '';
     var admin = isAdmin();
-    var html = topbar('Персонажи · '+esc(p.name)) + '<div class="fade">';
-    if(admin) html += '<div class="add-bar"><input class="input" id="newChar" placeholder="Имя персонажа…" maxlength="60"><button class="btn" data-add-char>Добавить</button></div>';
+    var chars = state.data.chars[playerId] || [];
+    var h = '<div class="section-title">Персонажи игрока · '+chars.length+'</div>';
+    if(admin){
+      h += '<div class="add-bar"><input class="input" id="newChar" placeholder="Имя персонажа…" maxlength="60"><button class="btn" data-add-char>Добавить персонажа</button></div>';
+    }
     if(!chars.length){
-      html += '<div class="empty">У игрока '+esc(p.name)+' пока нет персонажей.</div>';
+      h += '<div class="empty">'+(admin?'У игрока пока нет персонажей.':'У игрока пока нет персонажей.')+'</div>';
     } else {
-      html += '<div class="item-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">';
-      html += chars.map(function(c){
+      h += '<div class="item-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">';
+      h += chars.map(function(c){
         var thumb = c.img
-          ? '<img src="'+c.img+'" style="width:54px;height:54px;object-fit:cover;border-radius:8px;margin:0 auto 4px;display:block;border:1px solid var(--line)">'
-          : '<div class="item-img ph" style="width:54px;height:54px;font-size:22px;margin:0 auto 4px;border-radius:8px">۞</div>';
+          ? '<img src="'+c.img+'" style="width:56px;height:56px;object-fit:cover;border-radius:8px;margin:0 auto 6px;display:block;border:1px solid var(--line)">'
+          : '<div class="item-img ph" style="width:56px;height:56px;font-size:22px;margin:0 auto 6px;border-radius:8px">۞</div>';
         var secs = (c.sections||[]).length;
         return '<div class="item-card fade" data-open-char="'+c.id+'" style="cursor:pointer;padding:14px">'+
           thumb+
@@ -731,21 +796,24 @@
           '<div class="item-card-desc"><span class="count">разделов: '+secs+'</span></div>'+
         '</div>';
       }).join('');
-      html += '</div>';
+      h += '</div>';
     }
-    html += '</div>';
-    render(html);
-    bindCommon();
+    return h;
+  }
+
+  function bindPlayerChars(playerId){
+    var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
+    if(!p) return;
     var add = document.querySelector('[data-add-char]');
     if(add) add.addEventListener('click', function(){
       var inp=document.getElementById('newChar'); var v=(inp?inp.value:'').trim();
       if(!v){ if(inp) inp.focus(); return; }
       var arr = state.data.chars[playerId] || (state.data.chars[playerId]=[]);
       arr.push({ id: uid(), name: v, img:'', sections:[] });
-      save(); renderCharsOf(playerId);
+      save(); renderPlayerProfile(playerId);
     });
     var inp=document.getElementById('newChar');
-    if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter') add.click(); }); inp.focus(); }
+    if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter' && add) add.click(); }); }
     document.querySelectorAll('[data-open-char]').forEach(function(b){
       b.addEventListener('click', function(){
         state.cursor = { pid: playerId, cid: b.getAttribute('data-open-char') };
@@ -754,6 +822,7 @@
     });
   }
 
+  // ---------- CHARACTERS ----------
   function renderCharProfile(cursor){
     var pid = cursor.pid, cid = cursor.cid;
     var p = state.data.players.filter(function(x){return x.id===pid;})[0];
