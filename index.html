@@ -298,8 +298,7 @@
     if(araw){
       try {
         var ao = JSON.parse(araw);
-        state.auth.blocked = !!ao.blocked;
-        state.auth.admin = !state.auth.blocked && !!ao.admin;
+        state.auth.admin = !!ao.admin;
       } catch(e){ state.auth = { admin:false, blocked:false }; }
     }
   }
@@ -311,8 +310,7 @@
   function saveAuth(){
     try { localStorage.setItem(AUTH_KEY, JSON.stringify(state.auth)); } catch(e){}
   }
-  function isAdmin(){ return state.auth.admin && !state.auth.blocked; }
-  function isBlocked(){ return state.auth.blocked; }
+  function isAdmin(){ return state.auth.admin; }
 
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
@@ -421,9 +419,7 @@
     ];
     var status = isAdmin()
       ? '<div class="hint" style="opacity:.9;color:#9fe0b0;margin-top:-8px">Режим редактирования: активен</div>'
-      : isBlocked()
-        ? '<div class="hint" style="opacity:.8;color:#ff9d92;margin-top:-8px">Доступ к редактированию закрыт</div>'
-        : '<div class="hint" style="margin-top:-8px">Только просмотр</div>';
+      : '<div class="hint" style="margin-top:-8px">Только просмотр</div>';
     var html =
       '<div id="view-menu">'+
         '<div class="title-block">'+
@@ -446,20 +442,18 @@
   function renderSettings(){
     var html = topbar('Настройки') + '<div class="fade">';
     html += '<div class="section-title">Административные возможности</div>';
-    if(isBlocked()){
-      html += '<div class="card badge-blocked">Доступ к редактированию закрыт: пароль был введён неверно с первой попытки.<br>'+
-              '<span style="font-size:12px;opacity:.85">Чтобы восстановить доступ, обратитесь к администратору сайта.</span></div>';
-    } else if(isAdmin()){
+    if(isAdmin()){
       html += '<div class="card badge-success">Режим редактирования активен. Вы можете изменять игроков, персонажей и предметы.<br>'+
-              '<span style="font-size:12px;opacity:.85">Доступ сохраняется в этом браузере. Чтобы выйти из режима редактирования, очистите данные сайта в настройках браузера.</span></div>';
+              '<span style="font-size:12px;opacity:.85">Доступ сохраняется в этом браузере.</span></div>'+
+              '<div class="add-bar"><button class="btn" data-admin-exit>Выйти из режима редактирования</button></div>';
     } else {
       html += '<div class="card">'+
         '<p style="margin:0 0 10px;font-size:14px">Для редактирования сайта введите пароль администратора.</p>'+
-        '<p class="hint" style="margin:0 0 12px">Доступна только <b>одна</b> попытка: если пароль введён неверно, редактирование будет недоступно навсегда.</p>'+
         '<div class="add-bar">'+
           '<input class="input" id="adminPass" type="password" placeholder="Пароль администратора…" maxlength="60" autocomplete="off">'+
           '<button class="btn" data-admin-go>Подтвердить</button>'+
         '</div>'+
+        '<p class="hint" style="margin:8px 0 0" id="adminError"></p>'+
       '</div>';
     }
     html += '<div class="section-title">Прочее</div>';
@@ -476,12 +470,23 @@
       inp.addEventListener('keydown', function(e){ if(e.key==='Enter') submitAdmin(); });
       inp.focus();
     }
+    var exitBtn = document.querySelector('[data-admin-exit]');
+    if(exitBtn) exitBtn.addEventListener('click', exitAdmin);
   }
   function submitAdmin(){
     var inp = document.getElementById('adminPass');
     var v = (inp ? inp.value : '').trim();
-    if(v === ADMIN_PASS){ state.auth.blocked=false; state.auth.admin=true; saveAuth(); toast('Доступ к редактированию получен'); renderSettings(); }
-    else { state.auth.blocked=true; state.auth.admin=false; saveAuth(); toast('Неверный пароль. Доступ к редактированию закрыт.'); renderSettings(); }
+    var errEl = document.getElementById('adminError');
+    if(v === ADMIN_PASS){
+      state.auth.admin = true; saveAuth(); toast('Доступ к редактированию получен'); renderSettings();
+    } else {
+      if(errEl) errEl.innerHTML = '<span style="color:#ff928a">Неверный пароль. Попробуйте ещё раз.</span>';
+      if(inp) inp.value = '';
+      if(inp) inp.focus();
+    }
+  }
+  function exitAdmin(){
+    state.auth.admin = false; saveAuth(); toast('Вы вышли из режима редактирования'); renderSettings();
   }
 
   // ---------- PLAYERS ----------
