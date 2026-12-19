@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[ Wine and Blood ۞ RP ]</title>
+<style>
+  :root{
+    --blood:#8a0f0f;
+    --blood-dark:#5c0808;
+    --crimson:#c91818;
+    --red-hot:#e83030;
+    --red-bright:#ff3b3b;
+    --neon:#ff5540;
+    --ember:#ff9a5a;
+    --wine:#3d0b0b;
+    --wine-dark:#260606;
+    --night:#140404;
+    --abyss:#0c0202;
+    --text:#f0d9d9;
+    --muted:#c49a9a;
+    --panel:rgba(30,5,5,0.72);
+    --panel-solid:#2b0707;
+    --line:rgba(255,59,59,0.28);
+    --glow:0 0 18px rgba(255,59,59,0.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(150,20,20,.45), transparent 60%),
+      radial-gradient(900px 600px at 85% 110%, rgba(120,10,10,.4), transparent 55%),
+      linear-gradient(180deg, var(--night), var(--abyss) 70%);
+    min-height:100vh;
+    background-attachment:fixed;
+  }
+  /* decorative vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%);
+  }
+  .app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 18px 80px}
+
+  /* ---------- MENU ---------- */
+  #view-menu{text-align:center;min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .title-block{animation:fade .6s ease}
+  .title{
+    font-size:clamp(30px,6vw,60px);
+    font-weight:900;
+    letter-spacing:2px;
+    color:var(--text);
+    text-shadow:0 0 24px rgba(255,70,60,.55), 0 2px 0 #300000, 0 0 80px rgba(120,0,0,.6);
+    margin:0;
+  }
+  .title span{color:var(--red-bright)}
+  .subtitle{
+    margin:14px auto 34px;opacity:.7;letter-spacing:4px;font-size:13px;text-transform:uppercase;color:var(--muted);
+  }
+  .divider{
+    width:min(420px,80%);height:1px;margin:0 auto 40px;
+    background:linear-gradient(90deg,transparent,var(--red-bright),transparent);
+    box-shadow:var(--glow);
+  }
+  .menu-btns{display:flex;flex-direction:column;gap:16px;width:min(360px,100%)}
+  .menu-btn{
+    position:relative;display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px;border:1px solid var(--line);border-radius:4px;
+    background:var(--panel);color:var(--text);cursor:pointer;
+    font-size:16px;font-weight:600;letter-spacing:1px;transition:.2s;
+  }
+  .menu-btn:hover{
+    background:linear-gradient(90deg,rgba(90,8,8,.8),rgba(140,15,15,.55));
+    border-color:var(--red-bright);box-shadow:var(--glow);transform:translateX(4px);
+  }
+  .menu-btn .arrow{color:var(--red-bright);opacity:.8}
+  .foot-note{margin-top:50px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:1px}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap;
+  }
+  .back-btn{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    padding:9px 16px;border-radius:4px;cursor:pointer;font-weight:600;transition:.18s;
+  }
+  .back-btn:hover{background:var(--blood-dark);border-color:var(--red-bright)}
+  .topbar h1{
+    font-size:clamp(18px,4vw,26px);margin:0;font-weight:800;color:var(--text);
+    text-shadow:0 0 14px rgba(255,70,60,.4);
+  }
+
+  /* ---------- CARDS / LISTS ---------- */
+  .section-title{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:26px 0 12px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:4px;
+    padding:16px;margin-bottom:12px;transition:.18s;backdrop-filter:blur(2px);
+  }
+  .card:hover{border-color:rgba(255,59,59,.5)}
+  .row-btn{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    padding:12px 16px;border-radius:4px;cursor:pointer;width:100%;text-align:left;
+    font-size:15px;font-weight:600;transition:.15s;display:flex;justify-content:space-between;align-items:center;
+  }
+  .row-btn:hover{background:var(--blood-dark);border-color:var(--red-bright)}
+  .row-btn .arrow{color:var(--red-bright);opacity:.75}
+
+  .empty{
+    border:1px dashed var(--line);border-radius:4px;padding:30px;text-align:center;
+    color:var(--muted);font-size:14px;
+  }
+  .empty button{margin-top:12px}
+
+  /* ---------- FORMS ---------- */
+  .add-bar{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
+  .input{
+    background:#1a0404;border:1px solid var(--line);color:var(--text);border-radius:4px;
+    padding:11px 14px;font-size:14px;flex:1;min-width:160px;outline:none;transition:.15s;
+  }
+  .input:focus{border-color:var(--red-bright);box-shadow:var(--glow)}
+  textarea.input{resize:vertical;min-height:90px;font-family:inherit;line-height:1.5}
+  .btn{
+    background:var(--blood-dark);border:1px solid var(--red-bright);color:var(--text);
+    padding:11px 18px;border-radius:4px;cursor:pointer;font-weight:700;letter-spacing:.5px;transition:.18s;
+  }
+  .btn:hover{background:var(--crimson);box-shadow:var(--glow)}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--muted);font-weight:600}
+  .btn.ghost:hover{color:var(--text);border-color:var(--muted)}
+  .btn.danger{background:#2a0505;border-color:rgba(255,90,80,.4);color:#ff928a}
+  .btn.danger:hover{background:#520909}
+
+  /* ---------- PROFILE SECTIONS ---------- */
+  .profile-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .profile-head h2{margin:0;font-size:24px;font-weight:800}
+  .section-card{background:var(--panel-solid);border:1px solid var(--line);border-left:3px solid var(--red-bright);border-radius:4px;padding:16px;margin-bottom:14px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .section-title-input{background:transparent;border:none;color:var(--red-bright);font-weight:700;font-size:15px;letter-spacing:1px;outline:none;width:auto;min-width:120px;border-bottom:1px dashed transparent}
+  .section-title-input:focus{border-bottom-color:var(--red-bright)}
+  .icon-btns{display:flex;gap:6px}
+  .icon-btn{background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;width:30px;height:30px;border-radius:3px;transition:.15s;font-size:13px}
+  .icon-btn:hover{color:var(--text);border-color:var(--line);background:var(--blood-dark)}
+  .icon-btn.del:hover{color:#ff928a;border-color:rgba(255,90,80,.4)}
+
+  /* ---------- ITEMS ---------- */
+  .category-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:16px;overflow:hidden}
+  .category-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel-solid);border-bottom:1px solid var(--line);cursor:pointer;flex-wrap:wrap}
+  .category-head h3{margin:0;flex:1;font-size:17px;font-weight:800;color:var(--red-bright)}
+  .category-body{padding:14px 16px}
+  .item-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,59,59,.12);flex-wrap:wrap}
+  .item-row:last-child{border-bottom:none}
+  .item-name{min-width:180px;font-weight:700}
+  .item-desc{flex:1;color:var(--muted);font-size:13.5px;line-height:1.45}
+  .inline-edit{background:#1a0404;border:1px solid var(--line);color:var(--text);border-radius:3px;padding:7px 10px;font-size:13px;flex:1;min-width:120px;outline:none}
+  .inline-edit:focus{border-color:var(--red-bright)}
+
+  .count{font-size:12px;color:var(--muted);background:rgba(255,59,59,.12);padding:2px 8px;border-radius:20px}
+
+  /* ---------- PLACEHOLDER ---------- */
+  .placeholder{text-align:center;padding:70px 20px;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
+  .placeholder .big{font-size:44px;margin-bottom:14px;opacity:.5}
+  .placeholder p{font-size:14px;line-height:1.6}
+
+  /* ---------- TOAST ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+    background:var(--panel-solid);border:1px solid var(--red-bright);color:var(--text);
+    padding:12px 22px;border-radius:4px;box-shadow:var(--glow);font-size:14px;z-index:50;
+    transition:.25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .fade{animation:fade .3s ease}
+  .muted{color:var(--muted)}
+  .hint{font-size:12px;color:var(--muted);opacity:.7;margin-top:4px}
+
+  @media (max-width:520px){
+    .app{padding:18px 12px 70px}
+    .menu-btn{font-size:15px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- STORAGE ----------
+  var STORE_KEY = "wineandblood_rp_v1";
+  var memoryFallback = null;
+
+  function blankData(){
+    return {
+      players: []              // {id, name, sections:[{id,title,content}]}
+      , chars: {}              // playerId -> [{id, name, sections:[...]}]
+      , cats: []               // {id, name, items:[{id,name,desc}]}
+    };
+  }
+
+  var state = { history: ['menu'] };
+
+  function load(){
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch(e){ raw = null; }
+    if(!raw && memoryFallback) raw = memoryFallback;
+    if(!raw){ state.data = blankData(); return; }
+    try {
+      var parsed = JSON.parse(raw);
+      parsed.players = parsed.players || [];
+      parsed.chars = parsed.chars || {};
+      parsed.cats = parsed.cats || [];
+      state.data = parsed;
+    } catch(e){ state.data = blankData(); }
+  }
+
+  function save(){
+    var raw = JSON.stringify(state.data);
+    try { localStorage.setItem(STORE_KEY, raw); }
+    catch(e){ memoryFallback = raw; }
+  }
+
+  // ---------- HELPERS ----------
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  }); }
+
+  var toastTimer;
+  function toast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  var app = document.getElementById('app');
+  function render(html){
+    app.innerHTML = html;
+    bind();
+  }
+
+  function navigate(view){
+    state.history.push(view);
+    renderView();
+  }
+  function goBack(){
+    if(state.history.length > 1) state.history.pop();
+    renderView();
+  }
+
+  // ---------- VIEWS ----------
+  function currentView(){ return state.history[state.history.length-1]; }
+
+  function renderView(){
+    var v = currentView();
+    if(v === 'menu') return renderMenu();
+    if(v === 'players') return renderPlayers();
+    if(v === 'chars') return renderChars();
+    if(v === 'items') return renderItems();
+    if(v === 'shop') return renderPlaceholder('Магазин','Предметы магазина появятся здесь позже.');
+    if(v === 'settings') return renderPlaceholder('Настройки','Скоро здесь появятся настройки сайта.');
+    if(v === 'player-profile' && state.cursor) return renderPlayerProfile(state.cursor);
+    if(v === 'char-profile' && state.cursor) return renderCharProfile(state.cursor);
+    if(v.indexOf('chars-of:') === 0) return renderCharsOf(v.slice(9));
+    return renderMenu();
+  }
+
+  function topbar(title){
+    var h = '<div class="topbar"><button class="back-btn" data-back>← Назад</button><h1>'+title+'</h1></div>';
+    if(!state.history.every(function(x,i){return i===0 || x!==null;})){}
+    return h;
+  }
+
+  function renderMenu(){
+    var btns = [
+      ['players','Список игроков'],
+      ['chars','Список персонажей'],
+      ['items','Предметы'],
+      ['shop','Магазин'],
+      ['settings','Настройки']
+    ];
+    var html =
+      '<div id="view-menu">'+
+        '<div class="title-block">'+
+          '<h1 class="title">[ <span>Wine and Blood</span> <span style="font-weight:400">۞</span> <span>RP</span> ]</h1>'+
+          '<div class="subtitle">Текстовая ролевая игра</div>'+
+          '<div class="divider"></div>'+
+        '</div>'+
+        '<div class="menu-btns">'+
+          btns.map(function(b){
+            return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
+          }).join('')+
+        '</div>'+
+      '<div class="foot-note">Wine and Blood ۞ RP</div>'+
+      '</div>';
+    render(html);
+  }
+
+  function renderPlayers(){
+    var html = topbar('Список игроков') + '<div class="fade">';
+    html += '<div class="add-bar"><input class="input" id="newPlayer" placeholder="Имя игрока…" maxlength="60"><button class="btn" data-add-player>Добавить</button></div>';
+    var ps = state.data.players;
+    if(!ps.length){
+      html += '<div class="empty">Игроков пока нет.<br><button class="btn" data-nav-player-add>Добавить первого игрока</button></div>';
+    } else {
+      html += ps.map(function(p){
+        var n = (state.data.chars[p.id]||[]).length;
+        var badge = n ? ' · <span class="count">персонажей: '+n+'</span>' : ' <span class="count">персонажей: 0</span>';
+        return '<div class="row-btn fade" data-open-player="'+p.id+'"><span>'+esc(p.name)+badge+'</span><span class="arrow">→</span></div>';
+      }).join('');
+    }
+    html += '</div>';
+    render(html);
+    announceControls();
+    var inp = document.getElementById('newPlayer');
+    if(inp) inp.focus();
+  }
+
+  // buttons in dynamic rows / player profile share bind
+  function bind(){
+    document.querySelectorAll('[data-back]').forEach(function(b){
+      b.addEventListener('click', goBack);
+    });
+    document.querySelectorAll('[data-nav]').forEach(function(b){
+      b.addEventListener('click', function(){ navigate(b.getAttribute('data-nav')); });
+    });
+    document.querySelectorAll('[data-add-player]').forEach(function(b){
+      b.addEventListener('click', addPlayer);
+    });
+    document.querySelectorAll('[data-nav-player-add]').forEach(function(){
+      // handled below via addPlayer from input; here just focus
+    });
+    document.querySelectorAll('[data-open-player]').forEach(function(b){
+      b.addEventListener('click', function(){ openPlayer(b.getAttribute('data-open-player')); });
+    });
+    document.querySelectorAll('[data-name]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var el = document.getElementById('newPlayer');
+        if(el){ el.value = ''; el.focus(); }
+      });
+    });
+  }
+
+  function announceControls(){
+    // ensure unnamed interactive controls are labelled
+    document.querySelectorAll('button:not([aria-label])').forEach(function(b){
+      var txt = (b.textContent||'').trim().slice(0,30);
+      if(txt) b.setAttribute('aria-label', txt);
+    });
+    var inp = document.getElementById('newPlayer');
+    if(inp && !inp.getAttribute('aria-label')) inp.setAttribute('aria-label','Имя нового игрока');
+  }
+
+  function addPlayer(){
+    var inp = document.getElementById('newPlayer');
+    var name = (inp ? inp.value : '').trim();
+    if(!name){ if(inp) inp.focus(); return; }
+    var p = { id: uid(), name: name, sections: [] };
+    state.data.players.push(p);
+    state.data.chars[p.id] = [];
+    save();
+    navigate('player-profile');
+    state.cursor = p.id;
+    renderView();
+  }
+
+  function openPlayer(id){
+    state.cursor = id;
+    navigate('player-profile');
+  }
+
+  function renderPlayerProfile(id){
+    var p = state.data.players.filter(function(x){ return x.id===id; })[0];
+    if(!p){ state.history.pop(); return renderView(); }
+    var n = (state.data.chars[id]||[]).length;
+    var html = topbar('Профиль игрока') + '<div class="fade">';
+    html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" data-edit-title="'+p.id+'" spellcheck="false" id="ptitle">'+esc(p.name)+'</h2>'+
+            '<button class="btn ghost" data-del-player="'+p.id+'">Удалить игрока</button></div>';
+    html += '<div class="hint" style="margin:-6px 0 18px">Нажмите на имя, чтобы изменить его. Персонажей: '+n+'</div>';
+
+    if(p.sections && p.sections.length){
+      html += '<div class="section-title">Разделы профиля</div>';
+      html += p.sections.map(function(s){
+        return '<div class="section-card" data-section="'+s.id+'">'+
+          '<div class="section-head">'+
+            '<input class="section-title-input" data-sec-title="'+s.id+'" value="'+esc(s.title||'')+'" maxlength="80">'+
+            '<div class="icon-btns">'+
+              '<button class="icon-btn" data-del-section="'+s.id+'" title="Удалить раздел">✕</button>'+
+            '</div>'+
+          '</div>'+
+          '<textarea class="input" data-sec-content="'+s.id+'" placeholder="Содержание раздела…" rows="5">'+esc(s.content||'')+'</textarea>'+
+        '</div>';
+      }).join('');
+    } else {
+      html += '<div class="empty">У игрока пока нет разделов.<br>Добавьте описание, статистику, историю или что угодно.</div>';
+    }
+    html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
+    html += '</div>';
+    render(html);
+    bindProfile(p.id);
+  }
+
+  function bindProfile(id){
+    var p = state.data.players.filter(function(x){return x.id===id;})[0];
+    var titleEl = document.getElementById('ptitle');
+    if(titleEl){
+      titleEl.addEventListener('blur', function(){
+        var v = (titleEl.textContent||'').trim();
+        if(v){ p.name = v; save(); }
+        else { titleEl.textContent = p.name; }
+      });
+      titleEl.addEventListener('keydown', function(e){
+        if(e.key==='Enter'){ e.preventDefault(); titleEl.blur(); }
+      });
+    }
+    document.querySelector('[data-del-player="'+id+'"]').addEventListener('click', function(){
+      if(confirm('Удалить игрока "'+p.name+'" вместе с его персонажами?')){
+        state.data.players = state.data.players.filter(function(x){return x.id!==id;});
+        delete state.data.chars[id];
+        save(); state.history.pop(); renderView(); toast('Игрок удалён');
+      }
+    });
+    var addSec = document.querySelector('[data-add-section]');
+    if(addSec) addSec.addEventListener('click', function(){
+      p.sections.push({ id: uid(), title: 'Новый раздел', content: '' });
+      save(); renderPlayerProfile(id);
+    });
+    // live-edit listeners
+    var saveSec = function(){
+      var s = findSection(p, this.getAttribute('data-sec-title'));
+      var v = this.value.trim();
+      if(s){ s.title = v || 'Без названия'; save(); }
+    };
+    document.querySelectorAll('[data-sec-title]').forEach(function(inp){
+      inp.addEventListener('blur', saveSec);
+      inp.addEventListener('input', saveSec);
+      inp.addEventListener('keydown', function(e){ if(e.key==='Enter') inp.blur(); });
+    });
+    var saveSecContent = function(){
+      var s = findSection(p, this.getAttribute('data-sec-content'));
+      if(s){ s.content = this.value; save(); }
+    };
+    document.querySelectorAll('[data-sec-content]').forEach(function(ta){
+      ta.addEventListener('blur', saveSecContent);
+      ta.addEventListener('input', saveSecContent);
+    });
+    document.querySelectorAll('[data-del-section]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-del-section');
+        p.sections = p.sections.filter(function(x){ return x.id!==id; });
+        save(); renderPlayerProfile(id ? state.cursor : state.cursor);
+      });
+    });
+    bind();
+  }
+
+  function findSection(player, sid){
+    return (player.sections||[]).filter(function(s){ return s.id===sid; })[0];
+  }
+
+  // ---------- CHARACTERS ----------
+  function renderChars(){
+    var html = topbar('Список персонажей') + '<div class="fade">';
+    html += '<div class="hint" style="margin:0 0 12px">Выберите игрока, чтобы увидеть его персонажей.</div>';
+    var ps = state.data.players;
+    if(!ps.length){
+      html += '<div class="empty">Сначала зарегистрируйте игроков на вкладке «Список игроков».<br><button class="btn" data-nav="players">Перейти к игрокам</button></div>';
+    } else {
+      html += ps.map(function(p){
+        var chars = state.data.chars[p.id]||[];
+        var badge = '<span class="count">'+chars.length+'</span>';
+        return '<div class="row-btn fade" data-open-chars="'+p.id+'"><span>'+esc(p.name)+' '+badge+'</span><span class="arrow">→</span></div>';
+      }).join('');
+    }
+    html += '</div>';
+    render(html);
+    bindCharsList();
+  }
+
+  function bindCharsList(){
+    document.querySelectorAll('[data-open-chars]').forEach(function(b){
+      b.addEventListener('click', function(){ navigate('chars-of:'+b.getAttribute('data-open-chars')); });
+    });
+  }
+
+  function renderCharsOf(playerId){
+    var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
+    if(!p){ state.history.pop(); return renderView(); }
+    var chars = state.data.chars[playerId] || [];
+    var html = topbar('Персонажи · '+esc(p.name)) + '<div class="fade">';
+    html += '<div class="add-bar"><input class="input" id="newChar" placeholder="Имя персонажа…" maxlength="60"><button class="btn" data-add-char>Добавить</button></div>';
+    if(!chars.length){
+      html += '<div class="empty">У игрока '+esc(p.name)+' пока нет персонажей.</div>';
+    } else {
+      html += chars.map(function(c){
+        var secs = (c.sections||[]).length;
+        var badge = '<span class="count">разделов: '+secs+'</span>';
+        return '<div class="row-btn fade" data-open-char="'+c.id+'"><span>'+esc(c.name)+' '+badge+'</span><span class="arrow">→</span></div>';
+      }).join('');
+    }
+    html += '</div>';
+    render(html);
+    bindCharsOf(playerId);
+  }
+
+  function bindCharsOf(playerId){
+    var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
+    document.querySelector('[data-add-char]').addEventListener('click', function(){
+      var inp = document.getElementById('newChar');
+      var v = (inp?inp.value:'').trim();
+      if(!v){ if(inp) inp.focus(); return; }
+      var arr = state.data.chars[playerId] || (state.data.chars[playerId]=[]);
+      var c = { id: uid(), name: v, sections: [] };
+      arr.push(c);
+      save(); renderCharsOf(playerId);
+    });
+    var inp = document.getElementById('newChar');
+    if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter') document.querySelector('[data-add-char]').click(); }); inp.focus(); }
+    document.querySelectorAll('[data-open-char]').forEach(function(b){
+      b.addEventListener('click', function(){
+        state.cursor = { pid: playerId, cid: b.getAttribute('data-open-char') };
+        navigate('char-profile');
+      });
+    });
+    // keep back nav to return here
+    bind();
+  }
+
+  function renderCharProfile(cursor){
+    var pid = cursor.pid, cid = cursor.cid;
+    var p = state.data.players.filter(function(x){return x.id===pid;})[0];
+    var chars = state.data.chars[pid] || [];
+    var c = chars.filter(function(x){return x.id===cid;})[0];
+    if(!p || !c){ state.history.pop(); return renderView(); }
+    var html = topbar('Профиль персонажа') + '<div class="fade">';
+    html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" id="ctitle" spellcheck="false">'+esc(c.name)+'</h2>'+
+            '<button class="btn ghost" data-del-char="'+c.id+'">Удалить персонажа</button></div>';
+    html += '<div class="hint" style="margin:-6px 0 18px">Игрок: <b>'+esc(p.name)+'</b> · Нажмите на имя, чтобы изменить.</div>';
+    if(c.sections && c.sections.length){
+      html += '<div class="section-title">Разделы персонажа</div>';
+      html += c.sections.map(function(s){
+        return '<div class="section-card" data-section="'+s.id+'">'+
+          '<div class="section-head">'+
+            '<input class="section-title-input" data-sec-title="'+s.id+'" value="'+esc(s.title||'')+'" maxlength="80">'+
+            '<div class="icon-btns"><button class="icon-btn" data-del-section="'+s.id+'" title="Удалить раздел">✕</button></div>'+
+          '</div>'+
+          '<textarea class="input" data-sec-content="'+s.id+'" placeholder="Содержание раздела…" rows="5">'+esc(s.content||'')+'</textarea>'+
+        '</div>';
+      }).join('');
+    } else {
+      html += '<div class="empty">У персонажа пока нет разделов. Добавьте лист, характер, историю и т.д.</div>';
+    }
+    html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
+    html += '</div>';
+    render(html);
+    bindCharProfile(pid, cid);
+  }
+
+  function bindCharProfile(pid, cid){
+    var p = state.data.players.filter(function(x){return x.id===pid;})[0];
+    var chars = state.data.chars[pid] || [];
+    var c = chars.filter(function(x){return x.id===cid;})[0];
+    var titleEl = document.getElementById('ctitle');
+    if(titleEl){
+      titleEl.addEventListener('blur', function(){
+        var v = (titleEl.textContent||'').trim();
+        if(v){ c.name = v; save(); } else titleEl.textContent = c.name;
+      });
+      titleEl.addEventListener('keydown', function(e){ if(e.key==='Enter'){e.preventDefault();titleEl.blur();} });
+    }
+    document.querySelector('[data-del-char="'+cid+'"]').addEventListener('click', function(){
+      if(confirm('Удалить персонажа "'+c.name+'"?')){
+        state.data.chars[pid] = chars.filter(function(x){return x.id!==cid;});
+        save(); state.history.pop(); renderView(); toast('Персонаж удалён');
+      }
+    });
+    var addSec = document.querySelector('[data-add-section]');
+    if(addSec) addSec.addEventListener('click', function(){
+      c.sections.push({ id: uid(), title: 'Новый раздел', content: '' });
+      save(); renderCharProfile({pid:pid, cid:cid});
+    });
+    var saveSec = function(){
+      var s=(c.sections||[]).filter(function(x){return x.id===this.getAttribute('data-sec-title');}.bind(this))[0];
+      var v=this.value.trim(); if(s){ s.title = v||'Без названия'; save(); }
+    };
+    document.querySelectorAll('[data-sec-title]').forEach(function(inp){
+      inp.addEventListener('blur', saveSec);
+      inp.addEventListener('input', saveSec);
+      inp.addEventListener('keydown', function(e){if(e.key==='Enter')inp.blur();});
+    });
+    var saveSecContent = function(){
+      var s=(c.sections||[]).filter(function(x){return x.id===this.getAttribute('data-sec-content');}.bind(this))[0];
+      if(s){ s.content = this.value; save(); }
+    };
+    document.querySelectorAll('[data-sec-content]').forEach(function(ta){
+      ta.addEventListener('blur', saveSecContent);
+      ta.addEventListener('input', saveSecContent);
+    });
+    document.querySelectorAll('[data-del-section]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var sid=b.getAttribute('data-del-section');
+        c.sections = c.sections.filter(function(x){return x.id!==sid;});
+        save(); renderCharProfile({pid:pid,cid:cid});
+      });
+    });
+    bind();
+  }
+
+  // ---------- ITEMS ----------
+  function renderItems(){
+    var html = topbar('Предметы') + '<div class="fade">';
+    html += '<div class="add-bar"><input class="input" id="newCat" placeholder="Название категории…" maxlength="60"><button class="btn" data-add-cat>+ Категория</button></div>';
+    var cats = state.data.cats;
+    if(!cats.length){
+      html += '<div class="empty">Категорий пока нет.<br>Создайте категорию, например «Оружие», «Доспехи», «Расходники».</div>';
+    } else {
+      html += cats.map(function(ct){
+        return '<div class="category-card" data-cat="'+ct.id+'">'+
+          '<div class="category-head">'+
+            '<h3 contenteditable="true" class="ed-cat-title" data-edit-cat="'+ct.id+'" spellcheck="false">'+esc(ct.name)+'</h3>'+
+            '<span class="count">'+ct.items.length+'</span>'+
+            '<button class="icon-btn" data-del-cat="'+ct.id+'" title="Удалить категорию">✕</button>'+
+          '</div>'+
+          '<div class="category-body">'+
+            (ct.items.length ? ct.items.map(function(it){
+              return '<div class="item-row" data-item="'+it.id+'">'+
+                '<input class="inline-edit item-name" data-it-name="'+it.id+'" value="'+esc(it.name)+'" maxlength="60" title="Название предмета">'+
+                '<input class="inline-edit item-desc" data-it-desc="'+it.id+'" value="'+esc(it.desc)+'" placeholder="Описание предмета…" title="Описание предмета">'+
+                '<button class="icon-btn" data-del-item="'+it.id+'" title="Удалить предмет">✕</button>'+
+              '</div>';
+            }).join('') : '<div class="empty" style="padding:16px">В этой категории пока нет предметов.</div>')+
+            '<div class="add-bar" style="margin-top:12px"><input class="input" id="newItem-'+ct.id+'" placeholder="Название предмета…" maxlength="60"><button class="btn" data-add-item="'+ct.id+'">+ Предмет</button></div>'+
+          '</div>'+
+        '</div>';
+      }).join('');
+    }
+    html += '</div>';
+    render(html);
+    bindItems();
+  }
+
+  function bindItems(){
+    var inp = document.getElementById('newCat');
+    if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter') document.querySelector('[data-add-cat]').click(); });
+    var addCat = document.querySelector('[data-add-cat]');
+    if(addCat) addCat.addEventListener('click', function(){
+      var v = inp.value.trim();
+      if(!v){ if(inp) inp.focus(); return; }
+      state.data.cats.push({ id: uid(), name: v, items: [] });
+      save(); renderItems();
+    });
+    document.querySelectorAll('[data-edit-cat]').forEach(function(el){
+      el.addEventListener('blur', function(){
+        var ct = state.data.cats.filter(function(x){return x.id===el.getAttribute('data-edit-cat');})[0];
+        var v=(el.textContent||'').trim();
+        if(ct){ if(v){ct.name=v;} else el.textContent=ct.name; save(); }
+      });
+      el.addEventListener('keydown', function(e){ if(e.key==='Enter'){e.preventDefault();el.blur();} });
+    });
+    document.querySelectorAll('[data-del-cat]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id=b.getAttribute('data-del-cat');
+        var ct=state.data.cats.filter(function(x){return x.id===id;})[0];
+        if(confirm('Удалить категорию "'+ct.name+'" со всеми предметами?')){
+          state.data.cats = state.data.cats.filter(function(x){return x.id!==id;});
+          save(); renderItems(); toast('Категория удалена');
+        }
+      });
+    });
+    document.querySelectorAll('[data-add-item]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var cid=b.getAttribute('data-add-item');
+        var ct=state.data.cats.filter(function(x){return x.id===cid;})[0];
+        var f=document.getElementById('newItem-'+cid);
+        var v=(f?f.value:'').trim();
+        if(!v){ if(f) f.focus(); return; }
+        ct.items.push({ id: uid(), name: v, desc: '' });
+        save(); renderItems();
+      });
+    });
+    document.querySelectorAll('[data-it-name]').forEach(function(el){
+      var saveItName = function(){
+        var id=this.getAttribute('data-it-name');
+        var it=findItem(id);
+        var v=this.value.trim(); if(it){ if(v){it.name=v;} else this.value=it.name; save(); }
+      };
+      el.addEventListener('blur', saveItName);
+      el.addEventListener('input', saveItName);
+      el.addEventListener('keydown', function(e){if(e.key==='Enter')this.blur();});
+    });
+    document.querySelectorAll('[data-it-desc]').forEach(function(el){
+      var saveItDesc = function(){
+        var id=this.getAttribute('data-it-desc');
+        var it=findItem(id);
+        if(it){ it.desc=this.value; save(); }
+      };
+      el.addEventListener('blur', saveItDesc);
+      el.addEventListener('input', saveItDesc);
+    });
+    document.querySelectorAll('[data-del-item]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id=b.getAttribute('data-del-item');
+        state.data.cats.forEach(function(ct){
+          ct.items = ct.items.filter(function(x){return x.id!==id;});
+        });
+        save(); renderItems();
+      });
+    });
+  }
+
+  function findItem(id){
+    for(var i=0;i<state.data.cats.length;i++){
+      var it = state.data.cats[i].items.filter(function(x){return x.id===id;})[0];
+      if(it) return it;
+    }
+    return null;
+  }
+
+  // ---------- PLACEHOLDER ----------
+  function renderPlaceholder(title, msg){
+    var html = topbar(title) + '<div class="fade"><div class="placeholder">'+
+      '<div class="big">۞</div><p>'+msg+'</p></div></div>';
+    render(html);
+  }
+
+  // ---------- INIT ----------
+  load();
+  renderView();
+
+  window.addEventListener('error', function(e){
+    // keep page from silently breaking
+  });
+})();
+</script>
+</body>
+</html>
