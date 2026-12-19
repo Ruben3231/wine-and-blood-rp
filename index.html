@@ -36,7 +36,6 @@
     min-height:100vh;
     background-attachment:fixed;
   }
-  /* decorative vignette */
   body::before{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background:
@@ -139,6 +138,8 @@
   .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
   .section-title-input{background:transparent;border:none;color:var(--red-bright);font-weight:700;font-size:15px;letter-spacing:1px;outline:none;width:auto;min-width:120px;border-bottom:1px dashed transparent}
   .section-title-input:focus{border-bottom-color:var(--red-bright)}
+  .view-sec-title{color:var(--red-bright);font-weight:700;font-size:15px;letter-spacing:1px}
+  .view-text{white-space:pre-wrap;line-height:1.55;color:var(--text);font-size:14.5px}
   .icon-btns{display:flex;gap:6px}
   .icon-btn{background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;width:30px;height:30px;border-radius:3px;transition:.15s;font-size:13px}
   .icon-btn:hover{color:var(--text);border-color:var(--line);background:var(--blood-dark)}
@@ -146,7 +147,7 @@
 
   /* ---------- ITEMS ---------- */
   .category-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:16px;overflow:hidden}
-  .category-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel-solid);border-bottom:1px solid var(--line);cursor:pointer;flex-wrap:wrap}
+  .category-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel-solid);border-bottom:1px solid var(--line);flex-wrap:wrap}
   .category-head h3{margin:0;flex:1;font-size:17px;font-weight:800;color:var(--red-bright)}
   .category-body{padding:14px 16px}
   .item-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,59,59,.12);flex-wrap:wrap}
@@ -157,6 +158,11 @@
   .inline-edit:focus{border-color:var(--red-bright)}
 
   .count{font-size:12px;color:var(--muted);background:rgba(255,59,59,.12);padding:2px 8px;border-radius:20px}
+
+  /* ---------- SETTINGS / ADMIN ---------- */
+  .badge-success{background:rgba(20,110,40,.22);border:1px solid rgba(80,200,110,.4);color:#9fe0b0}
+  .badge-blocked{background:rgba(140,10,10,.2);border:1px solid rgba(255,80,70,.45);color:#ff9d92}
+  .admin-dot{margin-left:8px;vertical-align:middle;display:inline-block;width:8px;height:8px;border-radius:50%;background:#7dbd5e;box-shadow:0 0 8px #7dbd5e}
 
   /* ---------- PLACEHOLDER ---------- */
   .placeholder{text-align:center;padding:70px 20px;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
@@ -176,6 +182,7 @@
   .fade{animation:fade .3s ease}
   .muted{color:var(--muted)}
   .hint{font-size:12px;color:var(--muted);opacity:.7;margin-top:4px}
+  .row{margin:12px 0}
 
   @media (max-width:520px){
     .app{padding:18px 12px 70px}
@@ -193,6 +200,8 @@
 
   // ---------- STORAGE ----------
   var STORE_KEY = "wineandblood_rp_v1";
+  var AUTH_KEY = "wineandblood_rp_admin_v1";
+  var ADMIN_PASS = "LV_odFKffq-123p_FL";
   var memoryFallback = null;
 
   function blankData(){
@@ -203,20 +212,32 @@
     };
   }
 
-  var state = { history: ['menu'] };
+  var state = { history: ['menu'], auth: { admin:false, blocked:false } };
 
   function load(){
     var raw = null;
     try { raw = localStorage.getItem(STORE_KEY); } catch(e){ raw = null; }
     if(!raw && memoryFallback) raw = memoryFallback;
-    if(!raw){ state.data = blankData(); return; }
-    try {
-      var parsed = JSON.parse(raw);
-      parsed.players = parsed.players || [];
-      parsed.chars = parsed.chars || {};
-      parsed.cats = parsed.cats || [];
-      state.data = parsed;
-    } catch(e){ state.data = blankData(); }
+    if(!raw){ state.data = blankData(); }
+    else {
+      try {
+        var parsed = JSON.parse(raw);
+        parsed.players = parsed.players || [];
+        parsed.chars = parsed.chars || {};
+        parsed.cats = parsed.cats || [];
+        state.data = parsed;
+      } catch(e){ state.data = blankData(); }
+    }
+    // auth state
+    var araw = null;
+    try { araw = localStorage.getItem(AUTH_KEY); } catch(e){ araw = null; }
+    if(araw){
+      try {
+        var ao = JSON.parse(araw);
+        state.auth.blocked = !!ao.blocked;
+        state.auth.admin = !state.auth.blocked && !!ao.admin;
+      } catch(e){ state.auth = { admin:false, blocked:false }; }
+    }
   }
 
   function save(){
@@ -224,6 +245,11 @@
     try { localStorage.setItem(STORE_KEY, raw); }
     catch(e){ memoryFallback = raw; }
   }
+  function saveAuth(){
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(state.auth)); } catch(e){}
+  }
+  function isAdmin(){ return state.auth.admin && !state.auth.blocked; }
+  function isBlocked(){ return state.auth.blocked; }
 
   // ---------- HELPERS ----------
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -237,7 +263,7 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
   }
 
   var app = document.getElementById('app');
@@ -265,7 +291,7 @@
     if(v === 'chars') return renderChars();
     if(v === 'items') return renderItems();
     if(v === 'shop') return renderPlaceholder('Магазин','Предметы магазина появятся здесь позже.');
-    if(v === 'settings') return renderPlaceholder('Настройки','Скоро здесь появятся настройки сайта.');
+    if(v === 'settings') return renderSettings();
     if(v === 'player-profile' && state.cursor) return renderPlayerProfile(state.cursor);
     if(v === 'char-profile' && state.cursor) return renderCharProfile(state.cursor);
     if(v.indexOf('chars-of:') === 0) return renderCharsOf(v.slice(9));
@@ -273,9 +299,8 @@
   }
 
   function topbar(title){
-    var h = '<div class="topbar"><button class="back-btn" data-back>← Назад</button><h1>'+title+'</h1></div>';
-    if(!state.history.every(function(x,i){return i===0 || x!==null;})){}
-    return h;
+    var adminMark = isAdmin() ? '<span class="admin-dot" title="Режим редактирования активен"></span>' : '';
+    return '<div class="topbar"><button class="back-btn" data-back>← Назад</button><h1>'+title+adminMark+'</h1></div>';
   }
 
   function renderMenu(){
@@ -286,6 +311,11 @@
       ['shop','Магазин'],
       ['settings','Настройки']
     ];
+    var status = isAdmin()
+      ? '<div class="hint" style="opacity:.9;color:#9fe0b0;margin-top:-8px">Режим редактирования: активен</div>'
+      : isBlocked()
+        ? '<div class="hint" style="opacity:.8;color:#ff9d92;margin-top:-8px">Доступ к редактированию закрыт</div>'
+        : '<div class="hint" style="margin-top:-8px">Только просмотр</div>';
     var html =
       '<div id="view-menu">'+
         '<div class="title-block">'+
@@ -293,6 +323,7 @@
           '<div class="subtitle">Текстовая ролевая игра</div>'+
           '<div class="divider"></div>'+
         '</div>'+
+        status+
         '<div class="menu-btns">'+
           btns.map(function(b){
             return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
@@ -303,16 +334,82 @@
     render(html);
   }
 
+  // ---------- SETTINGS / ADMIN AUTH ----------
+  function renderSettings(){
+    var html = topbar('Настройки') + '<div class="fade">';
+
+    html += '<div class="section-title">Административные возможности</div>';
+    if(isBlocked()){
+      html += '<div class="card badge-blocked">Доступ к редактированию закрыт: пароль был введён неверно с первой попытки.<br>'+
+              '<span style="font-size:12px;opacity:.85">Чтобы восстановить доступ, обратитесь к администратору сайта.</span></div>';
+    } else if(isAdmin()){
+      html += '<div class="card badge-success">Режим редактирования активен. Вы можете изменять игроков, персонажей и предметы.<br>'+
+              '<span style="font-size:12px;opacity:.85">Доступ сохраняется в этом браузере. Чтобы выйти из режима редактирования, очистите данные сайта в настройках браузера.</span></div>';
+    } else {
+      html += '<div class="card">'+
+        '<p style="margin:0 0 10px;font-size:14px">Для редактирования сайта введите пароль администратора.</p>'+
+        '<p class="hint" style="margin:0 0 12px">Доступна только <b>одна</b> попытка: если пароль введён неверно, редактирование будет недоступно навсегда.</p>'+
+        '<div class="add-bar">'+
+          '<input class="input" id="adminPass" type="password" placeholder="Пароль администратора…" maxlength="60" autocomplete="off">'+
+          '<button class="btn" data-admin-go>Подтвердить</button>'+
+        '</div>'+
+      '</div>';
+    }
+
+    html += '<div class="section-title">Прочее</div>';
+    html += '<div class="card muted" style="color:var(--muted);font-size:13.5px">Остальные настройки сайта появятся позже.</div>';
+    html += '</div>';
+    render(html);
+    bindSettings();
+  }
+
+  function bindSettings(){
+    var go = document.querySelector('[data-admin-go]');
+    if(go) go.addEventListener('click', submitAdmin);
+    var inp = document.getElementById('adminPass');
+    if(inp){
+      inp.addEventListener('keydown', function(e){ if(e.key==='Enter') submitAdmin(); });
+      inp.focus();
+    }
+  }
+
+  function submitAdmin(){
+    var inp = document.getElementById('adminPass');
+    var v = (inp ? inp.value : '').trim();
+    if(v === ADMIN_PASS){
+      state.auth.admin = true;
+      state.auth.blocked = false;
+      saveAuth();
+      toast('Доступ к редактированию получен');
+      renderSettings();
+    } else {
+      state.auth.blocked = true;
+      state.auth.admin = false;
+      saveAuth();
+      toast('Неверный пароль. Доступ к редактированию закрыт.');
+      renderSettings();
+    }
+  }
+
+  // ---------- PLAYERS ----------
   function renderPlayers(){
     var html = topbar('Список игроков') + '<div class="fade">';
-    html += '<div class="add-bar"><input class="input" id="newPlayer" placeholder="Имя игрока…" maxlength="60"><button class="btn" data-add-player>Добавить</button></div>';
+    if(isAdmin()){
+      html += '<div class="add-bar"><input class="input" id="newPlayer" placeholder="Имя игрока…" maxlength="60"><button class="btn" data-add-player>Добавить</button></div>';
+    } else {
+      html += '<div class="hint" style="margin:0 0 12px">Просмотр списка игроков.</div>';
+    }
     var ps = state.data.players;
     if(!ps.length){
-      html += '<div class="empty">Игроков пока нет.<br><button class="btn" data-nav-player-add>Добавить первого игрока</button></div>';
+      if(isAdmin()){
+        html += '<div class="empty">Игроков пока нет.<br><button class="btn" data-nav-player-add>Добавить первого игрока</button></div>';
+      } else {
+        html += '<div class="empty">Игроков пока нет.</div>';
+      }
     } else {
       html += ps.map(function(p){
         var n = (state.data.chars[p.id]||[]).length;
-        var badge = n ? ' · <span class="count">персонажей: '+n+'</span>' : ' <span class="count">персонажей: 0</span>';
+        var badge = ' <span class="count">персонажей: '+n+'</span>';
         return '<div class="row-btn fade" data-open-player="'+p.id+'"><span>'+esc(p.name)+badge+'</span><span class="arrow">→</span></div>';
       }).join('');
     }
@@ -334,22 +431,12 @@
     document.querySelectorAll('[data-add-player]').forEach(function(b){
       b.addEventListener('click', addPlayer);
     });
-    document.querySelectorAll('[data-nav-player-add]').forEach(function(){
-      // handled below via addPlayer from input; here just focus
-    });
     document.querySelectorAll('[data-open-player]').forEach(function(b){
       b.addEventListener('click', function(){ openPlayer(b.getAttribute('data-open-player')); });
-    });
-    document.querySelectorAll('[data-name]').forEach(function(b){
-      b.addEventListener('click', function(){
-        var el = document.getElementById('newPlayer');
-        if(el){ el.value = ''; el.focus(); }
-      });
     });
   }
 
   function announceControls(){
-    // ensure unnamed interactive controls are labelled
     document.querySelectorAll('button:not([aria-label])').forEach(function(b){
       var txt = (b.textContent||'').trim().slice(0,30);
       if(txt) b.setAttribute('aria-label', txt);
@@ -376,35 +463,53 @@
     navigate('player-profile');
   }
 
+  function renderSectionReadonly(s){
+    return '<div class="section-card" data-section="'+s.id+'">'+
+      '<div class="section-head"><span class="view-sec-title">'+esc(s.title||'Без названия')+'</span></div>'+
+      '<div class="view-text">'+esc(s.content||'')+'</div>'+
+    '</div>';
+  }
+
+  function renderSectionEditable(p, s){
+    return '<div class="section-card" data-section="'+s.id+'">'+
+      '<div class="section-head">'+
+        '<input class="section-title-input" data-sec-title="'+s.id+'" value="'+esc(s.title||'')+'" maxlength="80">'+
+        '<div class="icon-btns">'+
+          '<button class="icon-btn" data-del-section="'+s.id+'" title="Удалить раздел">✕</button>'+
+        '</div>'+
+      '</div>'+
+      '<textarea class="input" data-sec-content="'+s.id+'" placeholder="Содержание раздела…" rows="5">'+esc(s.content||'')+'</textarea>'+
+    '</div>';
+  }
+
   function renderPlayerProfile(id){
     var p = state.data.players.filter(function(x){ return x.id===id; })[0];
     if(!p){ state.history.pop(); return renderView(); }
     var n = (state.data.chars[id]||[]).length;
+    var admin = isAdmin();
     var html = topbar('Профиль игрока') + '<div class="fade">';
-    html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" data-edit-title="'+p.id+'" spellcheck="false" id="ptitle">'+esc(p.name)+'</h2>'+
-            '<button class="btn ghost" data-del-player="'+p.id+'">Удалить игрока</button></div>';
-    html += '<div class="hint" style="margin:-6px 0 18px">Нажмите на имя, чтобы изменить его. Персонажей: '+n+'</div>';
+    if(admin){
+      html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" spellcheck="false" id="ptitle">'+esc(p.name)+'</h2>'+
+              '<button class="btn ghost" data-del-player="'+p.id+'">Удалить игрока</button></div>';
+      html += '<div class="hint" style="margin:-6px 0 18px">Нажмите на имя, чтобы изменить его. Персонажей: '+n+'</div>';
+    } else {
+      html += '<div class="card profile-head"><h2>'+esc(p.name)+'</h2></div>';
+      html += '<div class="hint" style="margin:-6px 0 18px">Персонажей: '+n+'</div>';
+    }
 
     if(p.sections && p.sections.length){
       html += '<div class="section-title">Разделы профиля</div>';
-      html += p.sections.map(function(s){
-        return '<div class="section-card" data-section="'+s.id+'">'+
-          '<div class="section-head">'+
-            '<input class="section-title-input" data-sec-title="'+s.id+'" value="'+esc(s.title||'')+'" maxlength="80">'+
-            '<div class="icon-btns">'+
-              '<button class="icon-btn" data-del-section="'+s.id+'" title="Удалить раздел">✕</button>'+
-            '</div>'+
-          '</div>'+
-          '<textarea class="input" data-sec-content="'+s.id+'" placeholder="Содержание раздела…" rows="5">'+esc(s.content||'')+'</textarea>'+
-        '</div>';
-      }).join('');
+      html += p.sections.map(function(s){ return admin ? renderSectionEditable(p,s) : renderSectionReadonly(s); }).join('');
     } else {
-      html += '<div class="empty">У игрока пока нет разделов.<br>Добавьте описание, статистику, историю или что угодно.</div>';
+      var emptyMsg = admin
+        ? 'У игрока пока нет разделов.<br>Добавьте описание, статистику, историю или что угодно.'
+        : 'У игрока пока нет разделов.';
+      html += '<div class="empty">'+emptyMsg+'</div>';
     }
-    html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
+    if(admin) html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
     html += '</div>';
     render(html);
-    bindProfile(p.id);
+    if(admin) bindProfile(p.id);
   }
 
   function bindProfile(id){
@@ -432,7 +537,6 @@
       p.sections.push({ id: uid(), title: 'Новый раздел', content: '' });
       save(); renderPlayerProfile(id);
     });
-    // live-edit listeners
     var saveSec = function(){
       var s = findSection(p, this.getAttribute('data-sec-title'));
       var v = this.value.trim();
@@ -453,12 +557,11 @@
     });
     document.querySelectorAll('[data-del-section]').forEach(function(b){
       b.addEventListener('click', function(){
-        var id = b.getAttribute('data-del-section');
-        p.sections = p.sections.filter(function(x){ return x.id!==id; });
-        save(); renderPlayerProfile(id ? state.cursor : state.cursor);
+        var sid = b.getAttribute('data-del-section');
+        p.sections = p.sections.filter(function(x){ return x.id!==sid; });
+        save(); renderPlayerProfile(id);
       });
     });
-    bind();
   }
 
   function findSection(player, sid){
@@ -471,7 +574,7 @@
     html += '<div class="hint" style="margin:0 0 12px">Выберите игрока, чтобы увидеть его персонажей.</div>';
     var ps = state.data.players;
     if(!ps.length){
-      html += '<div class="empty">Сначала зарегистрируйте игроков на вкладке «Список игроков».<br><button class="btn" data-nav="players">Перейти к игрокам</button></div>';
+      html += '<div class="empty">Сначала зарегистрируйте игроков на вкладке «Список игроков».<br>'+(isAdmin()?'<button class="btn" data-nav="players">Перейти к игрокам</button>':'')+'</div>';
     } else {
       html += ps.map(function(p){
         var chars = state.data.chars[p.id]||[];
@@ -494,8 +597,11 @@
     var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
     if(!p){ state.history.pop(); return renderView(); }
     var chars = state.data.chars[playerId] || [];
+    var admin = isAdmin();
     var html = topbar('Персонажи · '+esc(p.name)) + '<div class="fade">';
-    html += '<div class="add-bar"><input class="input" id="newChar" placeholder="Имя персонажа…" maxlength="60"><button class="btn" data-add-char>Добавить</button></div>';
+    if(admin){
+      html += '<div class="add-bar"><input class="input" id="newChar" placeholder="Имя персонажа…" maxlength="60"><button class="btn" data-add-char>Добавить</button></div>';
+    }
     if(!chars.length){
       html += '<div class="empty">У игрока '+esc(p.name)+' пока нет персонажей.</div>';
     } else {
@@ -511,8 +617,8 @@
   }
 
   function bindCharsOf(playerId){
-    var p = state.data.players.filter(function(x){return x.id===playerId;})[0];
-    document.querySelector('[data-add-char]').addEventListener('click', function(){
+    var add = document.querySelector('[data-add-char]');
+    if(add) add.addEventListener('click', function(){
       var inp = document.getElementById('newChar');
       var v = (inp?inp.value:'').trim();
       if(!v){ if(inp) inp.focus(); return; }
@@ -522,15 +628,13 @@
       save(); renderCharsOf(playerId);
     });
     var inp = document.getElementById('newChar');
-    if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter') document.querySelector('[data-add-char]').click(); }); inp.focus(); }
+    if(inp){ inp.addEventListener('keydown', function(e){ if(e.key==='Enter') add.click(); }); inp.focus(); }
     document.querySelectorAll('[data-open-char]').forEach(function(b){
       b.addEventListener('click', function(){
         state.cursor = { pid: playerId, cid: b.getAttribute('data-open-char') };
         navigate('char-profile');
       });
     });
-    // keep back nav to return here
-    bind();
   }
 
   function renderCharProfile(cursor){
@@ -539,28 +643,29 @@
     var chars = state.data.chars[pid] || [];
     var c = chars.filter(function(x){return x.id===cid;})[0];
     if(!p || !c){ state.history.pop(); return renderView(); }
+    var admin = isAdmin();
     var html = topbar('Профиль персонажа') + '<div class="fade">';
-    html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" id="ctitle" spellcheck="false">'+esc(c.name)+'</h2>'+
-            '<button class="btn ghost" data-del-char="'+c.id+'">Удалить персонажа</button></div>';
-    html += '<div class="hint" style="margin:-6px 0 18px">Игрок: <b>'+esc(p.name)+'</b> · Нажмите на имя, чтобы изменить.</div>';
+    if(admin){
+      html += '<div class="card profile-head"><h2 contenteditable="true" class="ed-title" id="ctitle" spellcheck="false">'+esc(c.name)+'</h2>'+
+              '<button class="btn ghost" data-del-char="'+c.id+'">Удалить персонажа</button></div>';
+      html += '<div class="hint" style="margin:-6px 0 18px">Игрок: <b>'+esc(p.name)+'</b> · Нажмите на имя, чтобы изменить.</div>';
+    } else {
+      html += '<div class="card profile-head"><h2>'+esc(c.name)+'</h2></div>';
+      html += '<div class="hint" style="margin:-6px 0 18px">Игрок: <b>'+esc(p.name)+'</b></div>';
+    }
     if(c.sections && c.sections.length){
       html += '<div class="section-title">Разделы персонажа</div>';
-      html += c.sections.map(function(s){
-        return '<div class="section-card" data-section="'+s.id+'">'+
-          '<div class="section-head">'+
-            '<input class="section-title-input" data-sec-title="'+s.id+'" value="'+esc(s.title||'')+'" maxlength="80">'+
-            '<div class="icon-btns"><button class="icon-btn" data-del-section="'+s.id+'" title="Удалить раздел">✕</button></div>'+
-          '</div>'+
-          '<textarea class="input" data-sec-content="'+s.id+'" placeholder="Содержание раздела…" rows="5">'+esc(s.content||'')+'</textarea>'+
-        '</div>';
-      }).join('');
+      html += c.sections.map(function(s){ return admin ? renderSectionEditable(c,s) : renderSectionReadonly(s); }).join('');
     } else {
-      html += '<div class="empty">У персонажа пока нет разделов. Добавьте лист, характер, историю и т.д.</div>';
+      var emptyMsg = admin
+        ? 'У персонажа пока нет разделов. Добавьте лист, характер, историю и т.д.'
+        : 'У персонажа пока нет разделов.';
+      html += '<div class="empty">'+emptyMsg+'</div>';
     }
-    html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
+    if(admin) html += '<div class="add-bar"><button class="btn" data-add-section>+ Раздел</button></div>';
     html += '</div>';
     render(html);
-    bindCharProfile(pid, cid);
+    if(admin) bindCharProfile(pid, cid);
   }
 
   function bindCharProfile(pid, cid){
@@ -610,34 +715,55 @@
         save(); renderCharProfile({pid:pid,cid:cid});
       });
     });
-    bind();
   }
 
   // ---------- ITEMS ----------
   function renderItems(){
+    var admin = isAdmin();
     var html = topbar('Предметы') + '<div class="fade">';
-    html += '<div class="add-bar"><input class="input" id="newCat" placeholder="Название категории…" maxlength="60"><button class="btn" data-add-cat>+ Категория</button></div>';
+    if(admin){
+      html += '<div class="add-bar"><input class="input" id="newCat" placeholder="Название категории…" maxlength="60"><button class="btn" data-add-cat>+ Категория</button></div>';
+    } else {
+      html += '<div class="hint" style="margin:0 0 12px">Просмотр предметов.</div>';
+    }
     var cats = state.data.cats;
     if(!cats.length){
-      html += '<div class="empty">Категорий пока нет.<br>Создайте категорию, например «Оружие», «Доспехи», «Расходники».</div>';
+      if(admin){
+        html += '<div class="empty">Категорий пока нет.<br>Создайте категорию, например «Оружие», «Доспехи», «Расходники».</div>';
+      } else {
+        html += '<div class="empty">Категорий пока нет.</div>';
+      }
     } else {
       html += cats.map(function(ct){
-        return '<div class="category-card" data-cat="'+ct.id+'">'+
-          '<div class="category-head">'+
-            '<h3 contenteditable="true" class="ed-cat-title" data-edit-cat="'+ct.id+'" spellcheck="false">'+esc(ct.name)+'</h3>'+
+        var head = admin
+          ? '<h3 contenteditable="true" class="ed-cat-title" data-edit-cat="'+ct.id+'" spellcheck="false">'+esc(ct.name)+'</h3>'+
             '<span class="count">'+ct.items.length+'</span>'+
-            '<button class="icon-btn" data-del-cat="'+ct.id+'" title="Удалить категорию">✕</button>'+
-          '</div>'+
-          '<div class="category-body">'+
-            (ct.items.length ? ct.items.map(function(it){
+            '<button class="icon-btn" data-del-cat="'+ct.id+'" title="Удалить категорию">✕</button>'
+          : '<h3>'+esc(ct.name)+'</h3><span class="count">'+ct.items.length+'</span>';
+        var body;
+        if(ct.items.length){
+          body = ct.items.map(function(it){
+            if(admin){
               return '<div class="item-row" data-item="'+it.id+'">'+
                 '<input class="inline-edit item-name" data-it-name="'+it.id+'" value="'+esc(it.name)+'" maxlength="60" title="Название предмета">'+
                 '<input class="inline-edit item-desc" data-it-desc="'+it.id+'" value="'+esc(it.desc)+'" placeholder="Описание предмета…" title="Описание предмета">'+
                 '<button class="icon-btn" data-del-item="'+it.id+'" title="Удалить предмет">✕</button>'+
               '</div>';
-            }).join('') : '<div class="empty" style="padding:16px">В этой категории пока нет предметов.</div>')+
-            '<div class="add-bar" style="margin-top:12px"><input class="input" id="newItem-'+ct.id+'" placeholder="Название предмета…" maxlength="60"><button class="btn" data-add-item="'+ct.id+'">+ Предмет</button></div>'+
-          '</div>'+
+            }
+            return '<div class="item-row" data-item="'+it.id+'">'+
+              '<span class="item-name">'+esc(it.name)+'</span>'+
+              '<span class="item-desc">'+esc(it.desc||'')+'</span>'+
+            '</div>';
+          }).join('');
+        } else {
+          body = '<div class="empty" style="padding:16px">В этой категории пока нет предметов.</div>';
+        }
+        if(admin){
+          body += '<div class="add-bar" style="margin-top:12px"><input class="input" id="newItem-'+ct.id+'" placeholder="Название предмета…" maxlength="60"><button class="btn" data-add-item="'+ct.id+'">+ Предмет</button></div>';
+        }
+        return '<div class="category-card" data-cat="'+ct.id+'">'+
+          '<div class="category-head">'+head+'</div>'+
+          '<div class="category-body">'+body+'</div>'+
         '</div>';
       }).join('');
     }
@@ -735,7 +861,6 @@
   renderView();
 
   window.addEventListener('error', function(e){
-    // keep page from silently breaking
   });
 })();
 </script>
