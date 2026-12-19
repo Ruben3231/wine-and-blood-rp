@@ -45,9 +45,7 @@
   .app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 18px 80px}
 
   /* ---------- MENU ---------- */
-  #view-menu{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .menu-layout{display:flex;gap:44px;align-items:center;justify-content:center;width:100%;max-width:1000px;flex-wrap:wrap}
-  .menu-main{text-align:center;flex:0 0 380px}
+  #view-menu{text-align:center;min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .title-block{animation:fade .6s ease}
   .title{
     font-size:clamp(30px,6vw,60px);
@@ -79,26 +77,6 @@
   }
   .menu-btn .arrow{color:var(--red-bright);opacity:.8}
   .foot-note{margin-top:50px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:1px;text-align:center;width:100%}
-
-  /* ---------- NEWS SIDE PLAQUE ---------- */
-  .news-side{
-    width:min(340px,100%);max-height:520px;display:flex;flex-direction:column;
-    align-self:center;transform:translateY(-18%);
-    background:linear-gradient(180deg, rgba(45,7,7,.9), rgba(18,3,3,.95));
-    border:1px solid var(--line);border-top:3px solid var(--red-bright);border-radius:12px;
-    box-shadow:var(--glow);padding:14px;
-  }
-  .news-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  .news-title{font-size:16px;font-weight:900;letter-spacing:1px;color:var(--text);text-transform:uppercase}
-  .news-count{font-size:12px;color:var(--muted);background:rgba(255,59,59,.14);padding:2px 9px;border-radius:20px}
-  .news-add{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-  .news-list{overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
-  .news-item{background:var(--panel-solid);border:1px solid var(--line);border-left:3px solid var(--red-bright);border-radius:8px;padding:11px}
-  .news-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-  .news-item-title{font-weight:800;font-size:14px;color:var(--text);line-height:1.3}
-  .news-item-date{font-size:11px;color:var(--muted);opacity:.75;margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
-  .news-item-text{font-size:13px;line-height:1.5;color:var(--text);margin-top:5px;white-space:pre-wrap}
-  .news-empty{color:var(--muted);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:8px}
 
   /* ---------- TOP BAR ---------- */
   .topbar{
@@ -265,11 +243,6 @@
   .hint{font-size:12px;color:var(--muted);opacity:.7;margin-top:4px}
   .row{margin:12px 0}
 
-  @media (max-width:720px){
-    .menu-layout{flex-direction:column;gap:24px}
-    .menu-main{flex:1 1 auto;width:100%}
-    .news-side{width:100%;transform:none}
-  }
   @media (max-width:520px){
     .app{padding:18px 12px 70px}
     .menu-btn{font-size:15px}
@@ -447,79 +420,22 @@
       ? '<div class="hint" style="opacity:.9;color:#9fe0b0;margin-top:-8px">Режим редактирования: активен</div>'
       : '<div class="hint" style="margin-top:-8px">Только просмотр</div>';
 
-    // news list
-    var news = (state.data.news||[]).slice().sort(function(a,b){ return b.ts - a.ts; });
-    var newsHtml = '<div class="news-side">';
-    newsHtml += '<div class="news-head"><span class="news-title">Новости</span><span class="news-count">'+news.length+'</span></div>';
-    if(isAdmin()){
-      newsHtml += '<div class="news-add"><input class="input" id="newsTitle" placeholder="Заголовок…" maxlength="80"><textarea class="input" id="newsText" placeholder="Текст апдейта…" rows="2"></textarea><button class="btn" data-add-news>Опубликовать</button></div>';
-    }
-    if(!news.length){
-      newsHtml += '<div class="news-empty">Пока нет новостей.</div>';
-    } else {
-      newsHtml += '<div class="news-list">';
-      newsHtml += news.map(function(n){
-        var dateTxt = n.date || '';
-        return '<div class="news-item" data-news="'+n.id+'">'+
-          '<div class="news-item-head"><span class="news-item-title">'+esc(n.title)+'</span>'+
-            (isAdmin()?'<button class="icon-btn" data-del-news="'+n.id+'" title="Удалить">✕</button>':'')+
-          '</div>'+
-          (dateTxt?'<div class="news-item-date">'+esc(dateTxt)+'</div>':'')+
-          (n.text?'<div class="news-item-text">'+esc(n.text)+'</div>':'')+
-        '</div>';
-      }).join('');
-      newsHtml += '</div>';
-    }
-    newsHtml += '</div>';
-
     var html =
       '<div id="view-menu">'+
-        '<div class="menu-layout">'+
-          '<div class="menu-main">'+
-            '<div class="title-block">'+
-              '<h1 class="title">[ <span>Wine and Blood</span> <span style="font-weight:400">۞</span> <span>RP</span> ]</h1>'+
-              '<div class="subtitle">Текстовая ролевая игра</div>'+
-              '<div class="divider"></div>'+
-            '</div>'+
-            status+
-            '<div class="menu-btns">'+
-              btns.map(function(b){
-                return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
-              }).join('')+
-            '</div>'+
-          '</div>'+
-          newsHtml+
+        '<div class="title-block">'+
+          '<h1 class="title">[ <span>Wine and Blood</span> <span style="font-weight:400">۞</span> <span>RP</span> ]</h1>'+
+          '<div class="subtitle">Текстовая ролевая игра</div>'+
+          '<div class="divider"></div>'+
+        '</div>'+
+        status+
+        '<div class="menu-btns">'+
+          btns.map(function(b){
+            return '<button class="menu-btn" data-nav="'+b[0]+'"><span>'+b[1]+'</span><span class="arrow">→</span></button>';
+          }).join('')+
         '</div>'+
       '<div class="foot-note">Wine and Blood ۞ RP</div>'+
       '</div>';
     render(html);
-    bindMenuNews();
-  }
-
-  function bindMenuNews(){
-    var addBtn = document.querySelector('[data-add-news]');
-    if(addBtn) addBtn.addEventListener('click', function(){
-      var title = (document.getElementById('newsTitle').value||'').trim();
-      var text = (document.getElementById('newsText').value||'').trim();
-      if(!title && !text){ toast('Введите заголовок или текст'); return; }
-      var d = new Date();
-      var dateTxt = d.toLocaleDateString('ru-RU');
-      (state.data.news).push({ id: uid(), title: title||'Без названия', text: text, date: dateTxt, ts: Date.now() });
-      save(); renderMenu(); toast('Новость опубликована');
-    });
-    var titleInp = document.getElementById('newsTitle');
-    if(titleInp) titleInp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); var nt=document.getElementById('newsText'); if(nt) nt.focus(); } });
-    var textInp = document.getElementById('newsText');
-    if(textInp) textInp.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.ctrlKey){ if(addBtn) addBtn.click(); } });
-    document.querySelectorAll('[data-del-news]').forEach(function(b){
-      b.addEventListener('click', function(){
-        var id = b.getAttribute('data-del-news');
-        if(confirm('Удалить новость?')){
-          state.data.news = state.data.news.filter(function(x){ return x.id!==id; });
-          save(); renderMenu(); toast('Новость удалена');
-        }
-      });
-    });
   }
 
   // ---------- SETTINGS ----------
