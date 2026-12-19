@@ -843,6 +843,21 @@
     // add category input (admin)
     if(admin) html += '<div class="add-bar" id="newCatBar" style="display:none"><input class="input" id="newCat" placeholder="Название новой категории…" maxlength="60"><button class="btn" data-add-cat-confirm>Создать</button></div>';
 
+    // edit selected category (admin)
+    if(admin && itemsFilter.cat !== 'all'){
+      var selCat = cats.filter(function(c){return c.id===itemsFilter.cat;})[0];
+      if(selCat){
+        html += '<div class="card" style="margin:0 0 14px">'+
+          '<div class="section-head"><span style="font-weight:700;color:var(--red-bright)">Редактирование категории</span></div>'+
+          '<div class="add-bar">'+
+            '<input class="input" id="editCatName" value="'+esc(selCat.name)+'" maxlength="60" placeholder="Название категории…">'+
+            '<button class="btn" data-save-cat>Сохранить</button>'+
+            '<button class="btn danger" data-del-cat>Удалить категорию</button>'+
+          '</div>'+
+        '</div>';
+      }
+    }
+
     // add item input (admin) — targets active category
     if(admin){
       var targetCat = cats.filter(function(c){return c.id===itemsFilter.cat;})[0];
@@ -931,6 +946,27 @@
       if(!v) return;
       state.data.cats.push({ id: uid(), name: v, items: [] });
       save(); renderItems();
+    });
+    var saveCat = document.querySelector('[data-save-cat]');
+    if(saveCat) saveCat.addEventListener('click', function(){
+      var v=(document.getElementById('editCatName').value||'').trim();
+      var ct=state.data.cats.filter(function(x){return x.id===itemsFilter.cat;})[0];
+      if(!ct) return;
+      if(!v){ toast('Введите название'); return; }
+      ct.name = v;
+      save(); renderItems(); toast('Категория переименована');
+    });
+    var editCatName = document.getElementById('editCatName');
+    if(editCatName) editCatName.addEventListener('keydown', function(e){ if(e.key==='Enter') saveCat.click(); });
+    var delCat = document.querySelector('[data-del-cat]');
+    if(delCat) delCat.addEventListener('click', function(){
+      var ct=state.data.cats.filter(function(x){return x.id===itemsFilter.cat;})[0];
+      if(!ct) return;
+      if(confirm('Удалить категорию "'+ct.name+'" со всеми её предметами?')){
+        state.data.cats = state.data.cats.filter(function(x){return x.id!==ct.id;});
+        itemsFilter.cat = 'all';
+        save(); renderItems(); toast('Категория удалена');
+      }
     });
     var confirmItem = document.querySelector('[data-add-item-confirm]');
     if(confirmItem) confirmItem.addEventListener('click', function(){
